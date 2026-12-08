@@ -103,7 +103,7 @@
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  text-align: left;
+  text-align: start;
 }
 .rc-table thead {
   border-block: 1px solid var(--rc-line);
@@ -115,7 +115,7 @@
   font: 550 .65rem/1.4 var(--mono, ui-monospace, monospace);
   text-transform: uppercase;
   letter-spacing: .08em;
-  text-align: left;
+  text-align: start;
 }
 .rc-table th:nth-child(1) { width: 31%; }
 .rc-table th:nth-child(2) { width: 19%; }
@@ -215,3 +215,5 @@
   .rc-search { flex: 1 1 100%; }
   .rc-search input { flex: 1; }
 }
+
+.rc-filename, .rc-name, .rc-identifier { unicode-bidi: plaintext; }

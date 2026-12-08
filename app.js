@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const {t} = RollcallI18n;
   const byId = id => document.getElementById(id);
   const roster = byId("roster");
   const picker = byId("file-picker");
@@ -14,13 +15,22 @@
   let filter = "all";
   let search = "";
   let exampleActive = false;
+  let rosterWarnings = [];
+  let noticeMessages = [];
 
-  function counted(n, singular, plural = singular + "s") {
-    return n + " " + (n === 1 ? singular : plural);
+  function translateNotice() {
+    noticeMessages.forEach(({node, key, values}) => { node.textContent = t(key, values); });
   }
 
-  function showNotice(message = "") {
-    notice.textContent = message;
+  function showNotice(...messages) {
+    notice.replaceChildren();
+    noticeMessages = messages.map(([key, values], index) => {
+      const node = document.createElement("span");
+      if (index) notice.append(" ");
+      notice.append(node);
+      return {node, key, values};
+    });
+    translateNotice();
   }
 
   function matchRecord(file) {
@@ -32,27 +42,35 @@
     file.candidates = match.candidates;
   }
 
+  function renderWarnings() {
+    byId("roster-warnings").replaceChildren(...rosterWarnings.map(({key, n}) => {
+      const p = document.createElement("p");
+      p.textContent = t(key, {n});
+      return p;
+    }));
+  }
+
   function updateRoster() {
-    const parsed = RollcallMatcher.parseRoster(roster.value);
+    const parsed = RollcallMatcher.parseRoster(roster.value, {
+      isHeader: RollcallI18n.isTranslatedHeader,
+      formatWarning: (key, n) => ({key, n})
+    });
     people = parsed.people;
+    rosterWarnings = parsed.warnings;
     const valid = new Set(people.map(person => person.id));
     for (const file of files) {
       if (file.override && !valid.has(file.override)) delete file.override;
       matchRecord(file);
     }
-    byId("roster-warnings").replaceChildren(...parsed.warnings.map(warning => {
-      const p = document.createElement("p");
-      p.textContent = warning;
-      return p;
-    }));
+    renderWarnings();
   }
 
   function paint() {
     const occupied = Boolean(roster.value || files.length);
-    byId("people-count").textContent = counted(people.length, "person", "people");
-    byId("file-count").textContent = counted(files.length, "file");
+    byId("people-count").textContent = t("peopleCount", {n: people.length});
+    byId("file-count").textContent = t("fileCount", {n: files.length});
     example.hidden = occupied && !exampleActive;
-    example.lastChild.textContent = exampleActive ? "Clear example" : "Try an example";
+    example.lastChild.textContent = t(exampleActive ? "clearExample" : "example");
     byId("reset").hidden = !occupied;
     RollcallResults.render({
       people, files, filter, search,
@@ -93,17 +111,18 @@
       else { files.push(record); added++; }
     }
     exampleActive = false;
-    showNotice(similar.length
-      ? counted(added, "file") + " added. " + counted(similar.length, "file") + " already listed with the same metadata."
-      : counted(added, "file") + " added.");
+    const messages = [["added", {n: added}]];
+    if (similar.length) messages.push(["duplicate", {n: similar.length}]);
+    showNotice(...messages);
     if (similar.length) {
       const keep = document.createElement("button");
       keep.type = "button";
-      keep.textContent = "Add anyway";
+      keep.dataset.i18n = "addAnyway";
+      keep.textContent = t("addAnyway");
       keep.addEventListener("click", () => {
         similar.forEach(matchRecord);
         files.push(...similar);
-        showNotice(counted(similar.length, "additional file") + " added.");
+        showNotice(["added", {n: similar.length}]);
         paint();
       }, { once: true });
       notice.append(keep);
@@ -111,7 +130,7 @@
     paint();
   }
 
-  async function copyMissing() {
+  function missingEntries() {
     const received = new Set(files.map(file => file.personId));
     const labels = people.map(person => person.name + (person.identifier ? "\t" + person.identifier : ""));
     const labelCounts = new Map();
@@ -122,8 +141,13 @@
     people.forEach((person, index) => {
       if (received.has(person.id)) return;
       const label = labels[index];
-      missing.push(labelCounts.get(label) > 1 ? label + " (roster #" + (index + 1) + ")" : label);
+      missing.push(labelCounts.get(label) > 1 ? label + " (" + t("rosterRow", {n: index + 1}) + ")" : label);
     });
+    return missing;
+  }
+
+  async function copyMissing() {
+    const missing = missingEntries();
     if (!missing.length) return;
     const text = missing.join("\n");
     try {
@@ -144,14 +168,16 @@
       }
       if (!copied) throw new Error("Copy unavailable");
       const pending = files.filter(file => !file.personId).length;
-      showNotice("Copied " + counted(missing.length, "missing person", "missing people") + "."
-        + (pending ? " Still to review: " + counted(pending, "file") + "." : ""));
+      const messages = [["copied", {n: missing.length}]];
+      if (pending) messages.push(["pending", {n: pending}]);
+      showNotice(...messages);
     } catch {
-      showNotice("Select and copy the missing list below.");
+      showNotice(["manualCopy"]);
       const fallback = document.createElement("textarea");
       fallback.readOnly = true;
       fallback.value = text;
-      fallback.setAttribute("aria-label", "Missing list to copy");
+      fallback.dataset.i18nAria = "missingList";
+      fallback.setAttribute("aria-label", t("missingList"));
       notice.append(fallback);
       fallback.select();
     }
@@ -188,7 +214,7 @@
       "Morgan_Lee.pdf", "project-final.zip"
     ].map(name => makeRecord(name, "example:" + name));
     exampleActive = true;
-    showNotice("Example loaded. Open Review to assign the two unresolved files.");
+    showNotice(["loaded"]);
     paint();
   });
 
@@ -229,7 +255,7 @@
     if (dropZone.contains(event.target)) {
       const items = Array.from(event.dataTransfer.items || []);
       if (items.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
-        showNotice("Choose the files inside the folder, then drop them here.");
+        showNotice(["folder"]);
         return;
       }
       addFiles(Array.from(event.dataTransfer.files));
@@ -245,6 +271,13 @@
       help.open = false;
       help.querySelector("summary").focus();
     }
+  });
+  RollcallI18n.init(() => {
+    renderWarnings();
+    translateNotice();
+    const fallback = notice.querySelector("textarea");
+    if (fallback) fallback.value = missingEntries().join("\n");
+    paint();
   });
   paint();
 })();

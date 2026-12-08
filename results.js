@@ -1,10 +1,8 @@
 (() => {
   'use strict';
 
-  const filters = [
-    ['all', 'All'], ['missing', 'Missing'], ['received', 'Received'],
-    ['multiple', 'Multiple'], ['review', 'Review']
-  ];
+  const {t, list, number} = RollcallI18n;
+  const filters = ['all', 'missing', 'received', 'multiple', 'review'];
 
   function element(tag, className, label) {
     const node = document.createElement(tag);
@@ -46,22 +44,24 @@
     if (state.people.length) {
       const select = element('select', 'rc-select');
       select.dataset.rKey = 'assign:' + file.id;
-      select.setAttribute('aria-label', 'Assign ' + file.name + ' to a person');
-      const placeholder = new Option('Assign to…', '', true, !file.personId);
+      select.setAttribute('aria-label', t('assignFile', {file: file.name}));
+      const placeholder = new Option(t('assign'), '', true, !file.personId);
       placeholder.disabled = true;
       select.add(placeholder);
       for (const person of state.people) {
-        select.add(new Option(labels.get(person.id), String(person.id), false, person.id === file.personId));
+        const option = new Option(labels.get(person.id), String(person.id), false, person.id === file.personId);
+        option.dir = 'auto';
+        select.add(option);
       }
-      if (labels.has(file.personId)) select.add(new Option('Move to review', ''));
+      if (labels.has(file.personId)) select.add(new Option(t('moveReview'), ''));
       select.addEventListener('change', () => {
         const index = select.selectedIndex - 1;
         if (index >= 0) state.onAssign(file.id, state.people[index]?.id ?? null);
       });
       controls.append(select);
     }
-    const remove = button('Remove', 'rc-remove', () => state.onRemove(file.id), 'remove:' + file.id);
-    remove.setAttribute('aria-label', 'Remove ' + file.name);
+    const remove = button(t('remove'), 'rc-remove', () => state.onRemove(file.id), 'remove:' + file.id);
+    remove.setAttribute('aria-label', t('removeFile', {file: file.name}));
     controls.append(remove);
     return controls;
   }
@@ -76,8 +76,8 @@
       return line;
     }
     const details = element('details', 'rc-details');
-    const summary = element('summary', 'rc-edit', 'Edit');
-    summary.setAttribute('aria-label', 'Edit assignment for ' + file.name);
+    const summary = element('summary', 'rc-edit', t('edit'));
+    summary.setAttribute('aria-label', t('editFile', {file: file.name}));
     summary.dataset.rKey = 'edit:' + file.id;
     details.dataset.rOpen = String(file.id);
     details.append(summary);
@@ -126,43 +126,44 @@
     }
     const labels = new Map(people.map((person, index) => {
       let label = personLabel(person);
-      if (labelCounts.get(label) > 1) label += ' · roster #' + (index + 1);
+      if (labelCounts.get(label) > 1) label += ' · ' + t('rosterRow', {n: index + 1});
       return [person.id, label];
     }));
 
     const frame = element('div', 'rc-results');
     const head = element('div', 'rc-head');
-    const title = element('h2', 'rc-title', 'Results');
+    const title = element('h2', 'rc-title', t('results'));
     title.id = 'rollcall-results-title';
     host.setAttribute('aria-labelledby', title.id);
-    const copy = button('Copy missing', 'rc-copy', () => state.onCopy(), 'copy');
+    const copy = button(t('copy'), 'rc-copy', () => state.onCopy(), 'copy');
     copy.prepend(icon('copy'));
     copy.disabled = !counts.missing;
-    copy.title = 'Copy everyone missing from the full roster';
+    copy.title = t('copyTitle');
     head.append(title, copy);
     frame.append(head);
 
     if (!counts.all) {
       const empty = element('div', 'rc-empty');
-      empty.append(icon('list'), element('span', '', 'Your results will appear here'));
+      empty.append(icon('list'), element('span', '', t('empty')));
       frame.append(empty);
     } else {
       const bar = element('div', 'rc-toolbar');
       const nav = element('div', 'rc-filters');
       nav.setAttribute('role', 'group');
-      nav.setAttribute('aria-label', 'Filter results');
-      for (const [id, label] of filters) {
-        const tab = button(label, 'rc-tab', () => state.onFilter(id), 'filter:' + id);
+      nav.setAttribute('aria-label', t('filter'));
+      for (const id of filters) {
+        const tab = button(t(id), 'rc-tab', () => state.onFilter(id), 'filter:' + id);
         tab.setAttribute('aria-pressed', String(filter === id));
-        if (id !== 'all') tab.append(element('span', 'rc-count', counts[id]));
-        if (id === 'received') tab.title = 'People with at least one file';
+        if (id !== 'all') tab.append(element('span', 'rc-count', number(counts[id])));
+        if (id === 'received') tab.title = t('receivedHint');
         nav.append(tab);
       }
       const searchBox = element('label', 'rc-search');
       const input = element('input');
       input.type = 'search';
-      input.placeholder = 'Search results';
-      input.setAttribute('aria-label', 'Search names, IDs, and filenames');
+      input.dir = 'auto';
+      input.placeholder = t('search');
+      input.setAttribute('aria-label', t('searchHint'));
       input.dataset.rKey = 'search';
       input.value = search;
       input.addEventListener('input', event => {
@@ -173,17 +174,16 @@
       bar.append(nav, searchBox);
       frame.append(bar);
       if (filter === 'missing' && people.length && unresolved.length) {
-        const pending = unresolved.length === 1 ? '1 file still needs' : unresolved.length + ' files still need';
-        const detail = counts.missing ? ' and may belong to someone on the missing list.' : '.';
-        frame.append(element('p', 'rc-review-note', pending + ' review' + detail));
+        const message = t(counts.missing ? 'pendingMissing' : 'pending', {n: unresolved.length});
+        frame.append(element('p', 'rc-review-note', message));
       }
 
       const table = element('table', 'rc-table');
-      table.setAttribute('aria-label', 'Submission results');
+      table.setAttribute('aria-label', t('table'));
       const thead = table.createTHead();
       const headers = thead.insertRow();
-      for (const label of ['Name', 'Status', 'Files']) {
-        const th = element('th', '', label);
+      for (const label of ['name', 'status', 'files']) {
+        const th = element('th', '', t(label));
         th.scope = 'col';
         headers.append(th);
       }
@@ -197,7 +197,7 @@
         const fileCell = row.insertCell();
         if (!matchedFiles.length) {
           const none = element('span', 'rc-dash', '—');
-          none.setAttribute('aria-label', 'No files');
+          none.setAttribute('aria-label', t('noFiles'));
           fileCell.append(none);
         }
         for (const file of matchedFiles) fileCell.append(fileLine(file, state, labels, forReview, opened));
@@ -209,26 +209,26 @@
         if (!includesQuery(labels.get(person.id)) && !group.some(file => includesQuery(file.name))) continue;
         let extra = person.identifier;
         if (labelCounts.get(personLabel(person)) > 1) {
-          extra = [extra, 'Roster #' + (index + 1)].filter(Boolean).join(' · ');
+          extra = [extra, t('rosterRow', {n: index + 1})].filter(Boolean).join(' · ');
         }
-        const status = {missing: 'Missing', received: 'Received', multiple: 'Multiple'}[type];
+        const status = t(type);
         addRow(person.name, extra, type, status, group, false);
       }
       if (filter === 'all' || filter === 'review') {
         for (const file of unresolved) {
           const candidates = (file.candidates || []).map(id => labels.get(id)).filter(Boolean);
           if (!includesQuery(file.name) && !candidates.some(includesQuery)) continue;
-          const hint = candidates.length ? 'Possible: ' + candidates.join(', ') : '';
-          addRow('Unassigned', hint, 'review', 'Needs review', [file], true);
+          const hint = candidates.length ? t('possible', {names: list(candidates)}) : '';
+          addRow(t('unassigned'), hint, 'review', t('needsReview'), [file], true);
         }
       }
       frame.append(table);
       if (!body.rows.length) {
         const noRoster = filter === 'missing' && !people.length;
-        const label = noRoster ? 'Add a roster to check who is missing.' : query ? 'No results match your search.' : {
-          missing: 'Everyone has a file.', received: 'No one has a file yet.',
-          multiple: 'No one has multiple files.', review: 'No files need review.'
-        }[filter] || 'No results.';
+        const label = noRoster ? t('noRoster') : query ? t('noSearch') : {
+          missing: t('everyone'), received: t('noneReceived'),
+          multiple: t('noneMultiple'), review: t('noneReview')
+        }[filter] || t('noResults');
         frame.append(element('p', 'rc-no-results', label));
       }
     }

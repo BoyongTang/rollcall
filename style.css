@@ -31,14 +31,14 @@ button:disabled { cursor: default; }
 .brand-icon i:last-child { width: 65%; }
 .topbar-tools { display: flex; align-items: center; gap: 20px; font-size: 13px; }
 .local-state { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
-.local-state > span { width: 7px; height: 7px; background: #528466; border-radius: 50%; }
-.help { position: relative; border-left: 1px solid var(--line); padding-left: 17px; }
+.local-state > span[aria-hidden] { width: 7px; height: 7px; background: #528466; border-radius: 50%; }
+.help { position: relative; border-inline-start: 1px solid var(--line); padding-inline-start: 17px; }
 .help summary { color: var(--green); font-weight: 600; list-style: none; padding: 5px 0; }
 .help summary::-webkit-details-marker { display: none; }
 .help summary:hover { text-decoration: underline; }
-.help-body { position: absolute; right: 0; top: 38px; z-index: 3; background: var(--white); box-shadow: 0 8px 25px #213d281a; border: 1px solid var(--line); border-radius: 10px; width: min(330px, 85vw); padding: 20px; }
+.help-body { position: absolute; inset-inline-end: 0; top: 38px; z-index: 3; background: var(--white); box-shadow: 0 8px 25px #213d281a; border: 1px solid var(--line); border-radius: 10px; width: min(330px, 85vw); padding: 20px; }
 .help-body h2, dialog h2 { font: 500 23px/1.2 Georgia, serif; margin: 0 0 12px; }
-.help-body ol { padding-left: 19px; margin: 0; }
+.help-body ol { padding-inline-start: 19px; margin: 0; }
 .help-body li + li { margin-top: 8px; }
 .help-body p { margin: 13px 0 0; color: var(--muted); }
 .intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 45px 0 30px; }
@@ -75,7 +75,7 @@ button:disabled { cursor: default; }
 .warnings p { margin: 2px 0; }
 .notice:not(:empty) { margin-top: 12px; background: #eff3e9; padding: 8px 12px; border-radius: 5px; color: var(--green); }
 .notice button, footer button { font-size: inherit; color: var(--green); border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-.notice button { margin-left: 8px; }
+.notice button { margin-inline-start: 8px; }
 footer { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 20px 1px 32px; color: var(--muted); font-size: 12px; }
 dialog { width: min(420px, 92vw); padding: 24px; background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; }
 dialog::backdrop { background: #20332b55; }
@@ -94,4 +94,18 @@ dialog p { color: var(--muted); font-size: 14px; }
   .roster-editor, .drop-zone { height: 140px; }
   .topbar-tools { gap: 12px; }
   footer { flex-wrap: wrap; }
+}
+
+.language-control { display: inline-flex; align-items: center; gap: 4px; color: var(--green); }
+.language-control svg { width: 17px; height: 17px; flex: none; }
+.language-control select { max-width: 10em; background: var(--white); border: 1px solid var(--line); border-radius: 5px; padding: 4px; cursor: pointer; }
+.counter { flex-shrink: 0; }
+.card-head { gap: 8px; }
+html:is([dir="rtl"], :lang(bn), :lang(hi)) :is(.intro h1, .card-head h2, .rc-title) { letter-spacing: normal; line-height: 1.35; }
+[dir="rtl"] .play-icon { transform: scaleX(-1); }
+@media (max-width: 660px) {
+  .local-state { display: none; }
+  .topbar-tools { gap: 8px; }
+  .help { padding-inline-start: 8px; }
+  .brand { flex: none; }
 }

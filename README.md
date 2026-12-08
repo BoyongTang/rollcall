@@ -15,6 +15,12 @@ To use your own files:
 3. Open **Review** for filenames that need a decision. Select a person to assign a file. For an existing match, open **Edit** to change its owner, return it to review, or remove it from the list.
 4. Click **Copy missing** for the full list of people with no assigned file. If your roster has IDs, they appear next to the names. Review outstanding files before sending a reminder.
 
+## Languages
+
+Use the language menu at the top of the page to switch between English, Simplified Chinese, Hindi, Spanish, Modern Standard Arabic, French, Bengali, Portuguese, Indonesian, and Urdu. Arabic and Urdu use a right-to-left layout. These languages follow the 2026 ranking by total speakers, including second-language speakers. [Ethnologue 200](https://www.ethnologue.com/insights/ethnologue200/)
+
+Rollcall starts in English and remembers your selection on this browser when storage is available. Switching languages keeps your roster, files, and manual assignments in place. To share a specific language, switch to it and copy the page URL. [Open Rollcall in Simplified Chinese](https://boyongtang.github.io/rollcall/?lang=zh-Hans)
+
 ## How matching works
 
 | Example filename | Result |
@@ -30,7 +36,7 @@ Names match as complete sequences of words, ignoring case. Ann cannot claim a fi
 
 ## Local use and hosting
 
-The app uses static HTML, CSS, and JavaScript. It works directly from disk and can also be served from a static host such as GitHub Pages. It reads filenames and file metadata. File contents stay untouched. All session data is held in memory and is cleared when the page reloads or closes.
+The app uses static HTML, CSS, and JavaScript. It works directly from disk and can also be served from a static host such as GitHub Pages. It reads filenames and file metadata. The roster, file list, and manual matches stay in memory until the page reloads or closes. Only the language preference is saved in browser storage.
 
 For local development, serve the project directory:
 
@@ -38,10 +44,10 @@ For local development, serve the project directory:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8000`. Run the matching tests with Node.js 20 or later:
+Open `http://127.0.0.1:8000`. Run the matching and language tests with Node.js 20 or later:
 
 ```sh
-node --test tests/matcher.test.cjs
+node --test
 ```
 
 ## License

@@ -5,7 +5,12 @@
     return value.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
   }
 
-  function parseRoster(text) {
+  function englishWarning(key, line) {
+    return key === "warnName" ? `Line ${line} was skipped because it has no name.`
+      : `Line ${line} was skipped. Paste a name and up to one ID column.`;
+  }
+
+  function parseRoster(text, {isHeader, formatWarning = englishWarning} = {}) {
     const people = [];
     const warnings = [];
     const occurrences = new Map();
@@ -16,15 +21,13 @@
       const cells = line.split("\t").map(cell => cell.trim());
       while (cells.length > 2 && !cells.at(-1)) cells.pop();
       const [name, identifier = ""] = cells;
-      const isHeader = firstRow && cells.length <= 2
-        && /^(?:(?:full|student) )?name$/u.test(normalize(name))
+      const englishHeader = /^(?:(?:full|student) )?name$/u.test(normalize(name))
         && /^(?:(?:student |employee )?id|identifier)?$/u.test(normalize(identifier));
+      const skipHeader = firstRow && cells.length <= 2 && (englishHeader || isHeader?.(name, identifier));
       firstRow = false;
-      if (isHeader) continue;
+      if (skipHeader) continue;
       if (!name || cells.length > 2) {
-        warnings.push(!name
-          ? `Line ${index + 1} was skipped because it has no name.`
-          : `Line ${index + 1} was skipped. Paste a name and up to one ID column.`);
+        warnings.push(formatWarning(!name ? "warnName" : "warnColumns", index + 1));
         continue;
       }
 
