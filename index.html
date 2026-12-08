@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f3">
+  <title>Rollcall — Submission checker</title>
+  <link rel="icon" type="image/svg+xml" href="rollcall.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="results.css">
+  <script defer src="matcher.js"></script>
+  <script defer src="results.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Rollcall</div>
+      <div class="topbar-tools">
+        <span class="local-state"><span aria-hidden="true"></span>Runs locally</span>
+        <details class="help" id="help">
+          <summary>Help</summary>
+          <div class="help-body">
+            <h2>How to use Rollcall</h2>
+            <ol>
+              <li>Paste one name per line. To include IDs, copy the name and ID columns together from a spreadsheet.</li>
+              <li>Choose or drop your submission files. Rollcall checks their filenames on your device.</li>
+              <li>Review uncertain matches, then copy the list of people who still need to submit.</li>
+            </ol>
+            <p>Refreshing or closing the page clears this session.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <h1>Who’s missing?</h1>
+        <p>Check submitted files against your roster and see who’s left.</p>
+      </div>
+      <button class="quiet-button example-button" id="example" type="button"><span class="play-icon" aria-hidden="true"></span>Try an example</button>
+    </div>
+    <div class="inputs">
+      <section class="input-card" aria-labelledby="roster-heading">
+        <div class="card-head">
+          <h2 id="roster-heading"><label for="roster">Roster</label></h2>
+          <span class="counter" id="people-count">0 people</span>
+        </div>
+        <p class="card-description" id="roster-hint">Paste one name per line, or two columns for name and ID.</p>
+        <div class="roster-editor">
+          <textarea id="roster" aria-describedby="roster-hint" placeholder="Avery Brooks&#10;Jordan Lee&#10;Sam Patel" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+        <div id="roster-warnings" class="warnings" aria-live="polite"></div>
+      </section>
+      <section class="input-card" aria-labelledby="files-heading">
+        <div class="card-head">
+          <h2 id="files-heading">Submission files</h2>
+          <span class="counter" id="file-count">0 files</span>
+        </div>
+        <p class="card-description" id="files-hint">Add the files you’ve received. Any file type works.</p>
+        <div class="drop-zone" id="drop-zone">
+          <span class="folder-art" aria-hidden="true"><i class="folder-back"></i><i class="folder-sheet"></i><i class="folder-front"></i></span>
+          <p>Drop files here</p>
+          <button class="primary-button" id="pick-files" type="button" aria-describedby="files-hint">Choose files</button>
+          <input type="file" id="file-picker" multiple hidden>
+        </div>
+      </section>
+    </div>
+    <div id="notice" class="notice" role="status"></div>
+    <noscript><p>Please enable JavaScript to match your roster and files.</p></noscript>
+    <section id="results" aria-label="Results"></section>
+    <footer><span>Files stay on your device. Refreshing clears your workspace.</span><button id="reset" type="button" hidden>Reset workspace</button></footer>
+  </main>
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-prompt">
+    <form method="dialog">
+      <h2 id="reset-title">Reset this workspace?</h2>
+      <p id="reset-prompt">This clears the roster, file list, and manual matches from this page.</p>
+      <div class="dialog-actions"><button value="cancel" class="quiet-button" autofocus>Cancel</button><button value="reset" class="primary-button">Reset workspace</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
