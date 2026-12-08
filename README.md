@@ -4,6 +4,10 @@ Who still needs to submit? Paste a roster, drop the files you have received, and
 
 [Open Rollcall](https://boyongtang.github.io/rollcall/)
 
+## Project guides
+
+[English](README.md) · [Bahasa Indonesia](docs/id.md) · [Čeština](docs/cs.md) · [Dansk](docs/da.md) · [Deutsch](docs/de.md) · [Español](docs/es.md) · [Français](docs/fr.md) · [Italiano](docs/it.md) · [Nederlands](docs/nl.md) · [Norsk bokmål](docs/nb.md) · [Polski](docs/pl.md) · [Português](docs/pt.md) · [Suomi](docs/fi.md) · [Svenska](docs/sv.md) · [Ελληνικά](docs/el.md) · [עברית](docs/he.md) · [اردو](docs/ur.md) · [العربية](docs/ar.md) · [हिन्दी](docs/hi.md) · [বাংলা](docs/bn.md) · [简体中文](docs/zh-Hans.md) · [繁體中文](docs/zh-Hant.md) · [日本語](docs/ja.md) · [한국어](docs/ko.md)
+
 ## Try it
 
 Open **`index.html`** in a modern browser and click **Try an example**. The example includes a revised submission, two people named Morgan Lee, and a file named `project-final.zip` that needs a human decision.
@@ -17,7 +21,11 @@ To use your own files:
 
 ## Languages
 
-Use the language menu at the top of the page to switch between English, Simplified Chinese, Hindi, Spanish, Modern Standard Arabic, French, Bengali, Portuguese, Indonesian, and Urdu. Arabic and Urdu use a right-to-left layout. These languages follow the 2026 ranking by total speakers, including second-language speakers. [Ethnologue 200](https://www.ethnologue.com/insights/ethnologue200/)
+Use the language menu at the top of the page to choose from 24 interface options. The menu lists each language under its own name.
+
+Rollcall supports Arabic (Modern Standard), Bengali, Chinese (Simplified and Traditional), Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Norwegian Bokmål, Polish, Portuguese, Spanish, Swedish, and Urdu.
+
+Arabic, Hebrew, and Urdu use a right-to-left layout. To share a regional link, use a language tag such as `?lang=de-CH` for German or `?lang=zh-TW` for Traditional Chinese.
 
 Rollcall starts in English and remembers your selection on this browser when storage is available. Switching languages keeps your roster, files, and manual assignments in place. To share a specific language, switch to it and copy the page URL. [Open Rollcall in Simplified Chinese](https://boyongtang.github.io/rollcall/?lang=zh-Hans)
 

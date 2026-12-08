@@ -26,8 +26,11 @@ for (const [, src] of page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
   }
 }
 
-test("all ten published catalogs contain the English keys and interpolation fields", () => {
-  const codes = ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt", "id", "ur"];
+test("all published catalogs contain the English keys and interpolation fields", () => {
+  const codes = [
+    "ar", "bn", "cs", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi",
+    "id", "it", "ja", "ko", "nb", "nl", "pl", "pt", "sv", "ur", "zh-Hans", "zh-Hant"
+  ];
   assert.deepEqual([...catalogs.keys()].sort(), codes.sort());
   const english = catalogs.get("en");
   const keys = Object.keys(english).sort();
@@ -40,6 +43,30 @@ test("all ten published catalogs contain the English keys and interpolation fiel
       assert.ok(catalog[key].trim(), label);
       assert.deepEqual(fields(catalog[key]), fields(english[key]), label);
     }
+  }
+});
+
+test("shared regional links select the right catalog, script and reading direction", () => {
+  context.URL = URL;
+  context.Option = class {
+    constructor(label, value) { this.label = label; this.value = value; }
+  };
+  context.localStorage = {getItem: () => null};
+  for (const [requested, expected] of [
+    ["zh-TW", "zh-Hant"], ["zh-HK", "zh-Hant"], ["zh-MO", "zh-Hant"],
+    ["zh-Hant-CN", "zh-Hant"], ["zh-Hans-TW", "zh-Hans"], ["zh", "zh-Hans"],
+    ["no-NO", "nb"], ["nb-NO", "nb"], ["de-CH", "de"], ["ja-JP", "ja"],
+    ["ko-KR", "ko"], ["he-IL", "he"], ["ar", "ar"], ["ur", "ur"], ["unknown!", "en"]
+  ]) {
+    const options = [];
+    const select = {add(option) { options.push(option.value); }, addEventListener() {}};
+    context.document = {documentElement: {}, getElementById: () => select, querySelectorAll: () => []};
+    context.location = {href: "https://example.test/?lang=" + requested};
+    context.RollcallI18n.init(() => {});
+    assert.deepEqual(options.sort(), [...catalogs.keys()].sort());
+    assert.equal(select.value, expected, requested);
+    assert.equal(context.document.documentElement.lang, expected, requested);
+    assert.equal(context.document.documentElement.dir, ["ar", "he", "ur"].includes(expected) ? "rtl" : "ltr");
   }
 });
 
@@ -62,6 +89,12 @@ test("spreadsheet headers accept each language's labels independently of the int
 test("native-script filenames keep exact names and ambiguous matches across supported scripts", () => {
   const samples = [
     ["李明", "作业_李明.pdf"],
+    ["陳潔", "報告_陳潔.pdf"],
+    ["佐藤さくら", "佐藤さくら_提出.pdf"],
+    ["김민지", "보고서_김민지.pdf"],
+    ["נועה כהן", "דוח_נועה-כהן.pdf"],
+    ["Ελένη Παππά", "εργασία_Ελένη-Παππά.pdf"],
+    ["Łukasz Wójcik", "raport_Łukasz-Wójcik.pdf"],
     ["आशा सिंह", "आशा-सिंह_रिपोर्ट.pdf"],
     ["মেঘনা দাস", "প্রতিবেদন_মেঘনা-দাস.pdf"],
     ["سلمى عمر", "تقرير_سلمى-عمر.pdf"],

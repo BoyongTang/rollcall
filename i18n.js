@@ -2,9 +2,12 @@
   "use strict";
 
   const languages = new Map([
-    ["en", "English"], ["zh-Hans", "简体中文"], ["hi", "हिन्दी"], ["es", "Español"],
-    ["ar", "العربية"], ["fr", "Français"], ["bn", "বাংলা"], ["pt", "Português"],
-    ["id", "Bahasa Indonesia"], ["ur", "اردو"]
+    ["en", "English"], ["id", "Bahasa Indonesia"], ["cs", "Čeština"], ["da", "Dansk"],
+    ["de", "Deutsch"], ["es", "Español"], ["fr", "Français"], ["it", "Italiano"],
+    ["nl", "Nederlands"], ["nb", "Norsk bokmål"], ["pl", "Polski"], ["pt", "Português"],
+    ["fi", "Suomi"], ["sv", "Svenska"], ["el", "Ελληνικά"], ["he", "עברית"],
+    ["ur", "اردو"], ["ar", "العربية"], ["hi", "हिन्दी"], ["bn", "বাংলা"],
+    ["zh-Hans", "简体中文"], ["zh-Hant", "繁體中文"], ["ja", "日本語"], ["ko", "한국어"]
   ]);
   const messages = new Map();
   const preference = "rollcall.language";
@@ -20,8 +23,12 @@
     if (!code) return null;
     try {
       const locale = new Intl.Locale(code);
-      if (locale.language === "zh") return "zh-Hans";
-      return messages.has(locale.language) ? locale.language : null;
+      let language = locale.language;
+      if (locale.language === "zh") {
+        language = locale.maximize().script === "Hant" ? "zh-Hant" : "zh-Hans";
+      }
+      if (language === "no") language = "nb";
+      return messages.has(language) ? language : null;
     } catch {
       return null;
     }
@@ -42,7 +49,7 @@
     numbers = new Intl.NumberFormat(code);
     lists = new Intl.ListFormat(code, {type: "disjunction"});
     document.documentElement.lang = code;
-    document.documentElement.dir = ["ar", "ur"].includes(code) ? "rtl" : "ltr";
+    document.documentElement.dir = ["ar", "he", "ur"].includes(code) ? "rtl" : "ltr";
     document.title = t("title");
     document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
@@ -54,6 +61,7 @@
     try { saved = localStorage.getItem(preference); } catch { /* Storage is optional. */ }
     const select = document.getElementById("language");
     for (const [code, nativeName] of languages) {
+      if (!messages.has(code)) continue;
       const option = new Option(nativeName, code);
       option.lang = code;
       option.dir = "auto";
