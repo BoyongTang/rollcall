@@ -6,8 +6,8 @@ Rollcall sammenligner navnene på filene du har mottatt, med navnene eller ID-en
 
 ## Slik bruker du Rollcall
 
-1. Lim inn ett navn per linje. Vil du ta med ID-er, kopierer du både navnekolonnen og ID-kolonnen fra et regneark.
-2. Velg de innleverte filene, eller dra dem hit. Rollcall sjekker filnavnene på enheten din.
+1. Lim inn ett navn per linje, eller kopier kolonnene med navn og ID-er fra et regneark eller en CSV-fil. Rekkefølgen er valgfri. Ta med kolonneoverskriftene hvis rekkefølgen er uklar.
+2. Legg til filer, mapper eller en ZIP-fil fra læringsplattformen. Hvis filnavnet ikke gir treff, sjekker Rollcall også navnene på de overordnede mappene. Med ZIP-valget leses fillisten på enheten din uten at filene pakkes ut.
 3. Gå gjennom usikre treff, og kopier deretter listen over dem som fortsatt må levere.
 
 Filene blir på enheten din. Arbeidsområdet tømmes når du laster siden på nytt.

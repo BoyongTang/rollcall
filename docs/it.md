@@ -6,8 +6,8 @@ Rollcall confronta i nomi dei file ricevuti con i nomi o gli ID del tuo elenco. 
 
 ## Come usare Rollcall
 
-1. Incolla un nome per riga. Per includere gli ID, copia insieme le colonne dei nomi e degli ID dal foglio di calcolo.
-2. Seleziona o trascina i file ricevuti. Rollcall ne controlla i nomi sul tuo dispositivo.
+1. Incolla un nome per riga oppure copia da un foglio di calcolo o da un CSV le colonne di nomi e ID, in qualsiasi ordine. Se le colonne sono difficili da distinguere, includi le intestazioni.
+2. Aggiungi file, cartelle o uno ZIP della piattaforma didattica. Se il nome del file non trova corrispondenza, Rollcall verifica anche i nomi delle cartelle che lo contengono. L’opzione ZIP legge l’elenco dei file sul tuo dispositivo senza estrarli.
 3. Verifica le assegnazioni incerte, poi copia i nomi di chi deve ancora consegnare.
 
 I file rimangono sul tuo dispositivo. Ricaricando la pagina si svuota l’area di lavoro.

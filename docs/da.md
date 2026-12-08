@@ -6,8 +6,8 @@ Rollcall sammenholder navnene på de modtagne filer med navnene eller id’erne 
 
 ## Sådan bruger du Rollcall
 
-1. Indsæt ét navn pr. linje. Hvis du vil have ID'er med, skal du kopiere kolonnerne med navn og ID sammen fra et regneark.
-2. Vælg de afleverede filer, eller træk dem hertil. Rollcall tjekker filnavnene på din enhed.
+1. Indsæt ét navn pr. linje, eller kopiér kolonnerne med navne og ID’er fra et regneark eller en CSV-fil i valgfri rækkefølge. Tag kolonneoverskrifterne med, hvis rækkefølgen er uklar.
+2. Tilføj filer, mapper eller en ZIP-fil fra din læringsplatform. Hvis filnavnet ikke giver et match, tjekker Rollcall også navnene på de overordnede mapper. Med ZIP-funktionen læses fillisten på din enhed uden at pakke filerne ud.
 3. Gennemgå usikre match, og kopiér derefter listen over dem, der stadig mangler at aflevere.
 
 Filerne bliver på din enhed. Dit arbejdsområde ryddes, når du genindlæser siden.

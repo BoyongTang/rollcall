@@ -34,6 +34,8 @@
   <script defer src="locales/sv.js"></script>
   <script defer src="locales/zh-Hant.js"></script>
   <script defer src="matcher.js"></script>
+  <script defer src="imports.js"></script>
+  <script defer src="report.js"></script>
   <script defer src="results.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -76,7 +78,7 @@
           <h2 id="roster-heading"><label for="roster" data-i18n="roster">Roster</label></h2>
           <span class="counter" id="people-count">0 people</span>
         </div>
-        <p class="card-description" id="roster-hint" data-i18n="rosterHint">Paste one name per line, or two columns for name and ID.</p>
+        <p class="card-description" id="roster-hint" data-i18n="rosterHint">Paste names, or two CSV or tab-separated columns in either order.</p>
         <div class="roster-editor">
           <textarea id="roster" dir="auto" aria-describedby="roster-hint" placeholder="Avery Brooks&#10;Jordan Lee&#10;Sam Patel" spellcheck="false" autocomplete="off"></textarea>
         </div>
@@ -87,12 +89,17 @@
           <h2 id="files-heading" data-i18n="submissions">Submission files</h2>
           <span class="counter" id="file-count">0 files</span>
         </div>
-        <p class="card-description" id="files-hint" data-i18n="filesHint">Add the files you’ve received. Any file type works.</p>
+        <p class="card-description" id="files-hint" data-i18n="filesHint">Add files, a folder, or a ZIP from your learning platform.</p>
         <div class="drop-zone" id="drop-zone">
           <span class="folder-art" aria-hidden="true"><i class="folder-back"></i><i class="folder-sheet"></i><i class="folder-front"></i></span>
           <p data-i18n="drop">Drop files here</p>
-          <button class="primary-button" id="pick-files" type="button" aria-describedby="files-hint" data-i18n="choose">Choose files</button>
+          <div class="import-actions">
+            <button class="primary-button" id="pick-files" type="button" aria-describedby="files-hint" data-i18n="choose">Choose files</button>
+            <button class="quiet-button" id="pick-folder" type="button" data-i18n="chooseFolder">Choose folder</button>
+          </div>
+          <label class="zip-option"><input id="list-zip" type="checkbox" checked> <span data-i18n="listZip">Read ZIP file lists</span></label>
           <input type="file" id="file-picker" multiple hidden>
+          <input type="file" id="folder-picker" webkitdirectory multiple hidden>
         </div>
       </section>
     </div>

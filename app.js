@@ -15,6 +15,8 @@
   let filter = "all";
   let search = "";
   let exampleActive = false;
+  let workspaceVersion = 0;
+  let importsPending = 0;
   let rosterWarnings = [];
   let noticeMessages = [];
 
@@ -34,7 +36,7 @@
   }
 
   function matchRecord(file) {
-    const match = RollcallMatcher.matchFile(file.name, people);
+    const match = RollcallImports.matchPath(file.matchPath || file.path || file.name, people, RollcallMatcher.matchFile);
     const owner = file.override !== undefined ? file.override
       : match.status === "matched" ? match.candidates[0] : null;
     file.personId = owner;
@@ -65,8 +67,17 @@
     renderWarnings();
   }
 
+  function confirmDeparture(event) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+
   function paint() {
-    const occupied = Boolean(roster.value || files.length);
+    const protectWork = importsPending > 0 || (files.length > 0 &&
+      (!exampleActive || files.some(file => file.override !== undefined)));
+    if (protectWork) window.addEventListener("beforeunload", confirmDeparture);
+    else window.removeEventListener("beforeunload", confirmDeparture);
+    const occupied = Boolean(roster.value || files.length || importsPending);
     byId("people-count").textContent = t("peopleCount", {n: people.length});
     byId("file-count").textContent = t("fileCount", {n: files.length});
     example.hidden = occupied && !exampleActive;
@@ -89,30 +100,31 @@
         showNotice();
         paint();
       },
-      onCopy: copyMissing
+      onCopy: () => copyReport("missing"),
+      onCopyTable: () => copyReport("table")
     });
   }
 
-  function makeRecord(name, key) {
-    const file = { id: "file-" + (++nextFileId), name, key };
+  function makeRecord(entry) {
+    const file = {...entry, id: "file-" + (++nextFileId)};
     matchRecord(file);
     return file;
   }
 
-  function addFiles(incoming) {
-    if (!incoming.length) return;
+  function addFiles({entries, issues}) {
     const known = new Set(files.map(file => file.key));
     const similar = [];
     let added = 0;
-    for (const item of incoming) {
-      const key = JSON.stringify([item.name, item.size, item.lastModified, item.webkitRelativePath || ""]);
-      const record = makeRecord(item.name, key);
-      if (known.has(key)) similar.push(record);
+    for (const entry of entries) {
+      const record = makeRecord(entry);
+      if (known.has(record.key)) similar.push(record);
       else { files.push(record); added++; }
     }
     exampleActive = false;
-    const messages = [["added", {n: added}]];
+    const messages = entries.length ? [["added", {n: added}]] : [];
     if (similar.length) messages.push(["duplicate", {n: similar.length}]);
+    for (const {code, path} of issues) messages.push([code, {path}]);
+    if (!messages.length) messages.push(["importEmpty"]);
     showNotice(...messages);
     if (similar.length) {
       const keep = document.createElement("button");
@@ -146,10 +158,14 @@
     return missing;
   }
 
-  async function copyMissing() {
+  function reportText(kind) {
+    return kind === "table" ? RollcallReport.makeTsv(people, files, t) : missingEntries().join("\n");
+  }
+
+  async function copyReport(kind) {
     const missing = missingEntries();
-    if (!missing.length) return;
-    const text = missing.join("\n");
+    if (kind === "missing" && !missing.length) return;
+    const text = reportText(kind);
     try {
       let copied = false;
       try {
@@ -168,22 +184,25 @@
       }
       if (!copied) throw new Error("Copy unavailable");
       const pending = files.filter(file => !file.personId).length;
-      const messages = [["copied", {n: missing.length}]];
-      if (pending) messages.push(["pending", {n: pending}]);
+      const messages = kind === "table" ? [["tableCopied"]] : [["copied", {n: missing.length}]];
+      if (pending && kind === "missing") messages.push(["pending", {n: pending}]);
       showNotice(...messages);
     } catch {
-      showNotice(["manualCopy"]);
+      showNotice([kind === "table" ? "tableToCopy" : "manualCopy"]);
       const fallback = document.createElement("textarea");
       fallback.readOnly = true;
       fallback.value = text;
-      fallback.dataset.i18nAria = "missingList";
-      fallback.setAttribute("aria-label", t("missingList"));
+      fallback.dataset.report = kind;
+      fallback.dataset.i18nAria = kind === "table" ? "tableToCopy" : "missingList";
+      fallback.setAttribute("aria-label", t(fallback.dataset.i18nAria));
       notice.append(fallback);
       fallback.select();
     }
   }
 
   function clearWorkspace() {
+    workspaceVersion++;
+    importsPending = 0;
     roster.value = "";
     files = [];
     filter = "all";
@@ -212,7 +231,7 @@
     files = [
       "Avery_Brooks.pdf", "S102-report.docx", "Jordan-Lee-revised.pdf",
       "Morgan_Lee.pdf", "project-final.zip"
-    ].map(name => makeRecord(name, "example:" + name));
+    ].map(name => makeRecord({name, key: "example:" + name}));
     exampleActive = true;
     showNotice(["loaded"]);
     paint();
@@ -224,11 +243,33 @@
     resetDialog.returnValue = "";
     if (confirmed) clearWorkspace();
   });
-  byId("pick-files").addEventListener("click", () => picker.click());
-  picker.addEventListener("change", () => {
-    addFiles(Array.from(picker.files));
-    picker.value = "";
-  });
+  async function importSelection(read, source) {
+    const version = workspaceVersion;
+    importsPending++;
+    showNotice(["importBusy"]);
+    paint();
+    try {
+      const batch = await read(source, {expandZip: byId("list-zip").checked});
+      if (version === workspaceVersion) addFiles(batch);
+    } catch {
+      if (version === workspaceVersion) showNotice(["directoryUnreadable", {path: source[0]?.name || "?"}]);
+    } finally {
+      if (version === workspaceVersion) {
+        importsPending--;
+        paint();
+      }
+    }
+  }
+
+  for (const [button, input] of [[byId("pick-files"), picker], [byId("pick-folder"), byId("folder-picker")]]) {
+    button.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => {
+      const selection = Array.from(input.files);
+      input.value = "";
+      if (selection.length) importSelection(RollcallImports.fromFiles, selection);
+    });
+  }
+  byId("pick-folder").hidden = !("webkitdirectory" in byId("folder-picker"));
 
   const hasFiles = event => Array.from(event.dataTransfer?.types || []).includes("Files");
   let dragDepth = 0;
@@ -253,12 +294,7 @@
     dragDepth = 0;
     dropZone.classList.remove("is-dragging");
     if (dropZone.contains(event.target)) {
-      const items = Array.from(event.dataTransfer.items || []);
-      if (items.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
-        showNotice(["folder"]);
-        return;
-      }
-      addFiles(Array.from(event.dataTransfer.files));
+      importSelection(RollcallImports.fromDrop, event.dataTransfer);
     }
   });
 
@@ -276,7 +312,7 @@
     renderWarnings();
     translateNotice();
     const fallback = notice.querySelector("textarea");
-    if (fallback) fallback.value = missingEntries().join("\n");
+    if (fallback) fallback.value = reportText(fallback.dataset.report);
     paint();
   });
   paint();

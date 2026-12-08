@@ -67,7 +67,9 @@
       option.dir = "auto";
       select.add(option);
     }
-    const initial = resolve(url.searchParams.get("lang")) || resolve(saved) || "en";
+    const preferences = globalThis.navigator?.languages || [globalThis.navigator?.language];
+    const initial = resolve(url.searchParams.get("lang")) || resolve(saved)
+      || preferences.map(resolve).find(Boolean) || "en";
     apply(initial);
     select.value = initial;
     select.addEventListener("change", () => {

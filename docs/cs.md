@@ -6,8 +6,8 @@ Rollcall přiřadí odevzdané soubory podle jména nebo identifikátoru v názv
 
 ## Jak používat Rollcall
 
-1. Vložte do každého řádku jedno jméno. Pokud používáte identifikátory, zkopírujte z tabulky sloupce se jmény a identifikátory společně.
-2. Vyberte odevzdané soubory nebo je přetáhněte do vyznačené oblasti. Rollcall zkontroluje názvy souborů přímo na vašem zařízení.
+1. Vložte jedno jméno na řádek nebo zkopírujte sloupce se jmény a identifikátory z tabulky či souboru CSV. Pořadí sloupců je libovolné. Pokud není zřejmé, přidejte i záhlaví.
+2. Přidejte soubory, složky nebo ZIP z výukové platformy. Když název souboru neodpovídá žádné osobě, Rollcall prověří i názvy nadřazených složek. Volba pro ZIP načte seznam souborů přímo ve vašem zařízení bez rozbalování.
 3. Ověřte nejednoznačná přiřazení a poté zkopírujte seznam lidí, kteří ještě mají soubor odevzdat.
 
 Soubory zůstávají na vašem zařízení. Obnovením stránky se pracovní plocha vymaže.

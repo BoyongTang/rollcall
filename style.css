@@ -69,7 +69,10 @@ button:disabled { cursor: default; }
 .folder-sheet::after { content: ""; position: absolute; left: 5px; right: 6px; top: 5px; border-top: 1px solid #96a98e; }
 .folder-front { left: 3px; right: 3px; bottom: 0; height: 21px; transform: skew(-9deg) rotate(-4deg); background: #d5e3c6; }
 .drop-zone p { margin: 6px 0 8px; font-weight: 600; font-size: 14px; }
-.drop-zone .primary-button { padding: 5px 13px; }
+.drop-zone .import-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.drop-zone button { padding: 5px 12px; }
+.zip-option { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.zip-option input { accent-color: var(--green); }
 .warnings, .notice { font-size: 13px; color: #785020; }
 .warnings:not(:empty) { margin-top: 9px; }
 .warnings p { margin: 2px 0; }
@@ -92,6 +95,7 @@ dialog p { color: var(--muted); font-size: 14px; }
   .intro p { margin-top: 9px; font-size: 15px; }
   .inputs { grid-template-columns: 1fr; gap: 12px; }
   .roster-editor, .drop-zone { height: 140px; }
+  .drop-zone { height: auto; min-height: 150px; padding: 8px; }
   .topbar-tools { gap: 12px; }
   footer { flex-wrap: wrap; }
 }

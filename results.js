@@ -2,6 +2,7 @@
   'use strict';
 
   const {t, list, number} = RollcallI18n;
+  const {groupFiles, statusFor, displayPath, makeCsv} = RollcallReport;
   const filters = ['all', 'missing', 'received', 'multiple', 'review'];
 
   function element(tag, className, label) {
@@ -22,6 +23,7 @@
   function icon(name) {
     const paths = {
       copy: 'M6.5 4H3v11h9v-3.5 M7 1.5h8v10H7z',
+      download: 'M9 2v9 M5.5 7.5L9 11l3.5-3.5 M3 12v3h12v-3',
       search: 'M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0z M10.5 10.5l4 4',
       list: 'M4.5 1.5h7l3 3v11h-10z M11.5 1.5V5h3 M7 8h5 M7 11h4'
     };
@@ -39,29 +41,54 @@
     return person.identifier ? person.name + ' (' + person.identifier + ')' : person.name;
   }
 
+  function downloadCsv(people, files) {
+    const blob = new Blob([makeCsv(people, files, t)], {type: 'text/csv;charset=utf-8'});
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = 'rollcall.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 30_000);
+  }
+
   function assignmentControls(file, state, labels) {
     const controls = element('div', 'rc-file-actions');
     if (state.people.length) {
       const select = element('select', 'rc-select');
       select.dataset.rKey = 'assign:' + file.id;
-      select.setAttribute('aria-label', t('assignFile', {file: file.name}));
-      const placeholder = new Option(t('assign'), '', true, !file.personId);
+      select.setAttribute('aria-label', t('assignFile', {file: displayPath(file)}));
+      const placeholder = new Option(t('assign'), '');
       placeholder.disabled = true;
       select.add(placeholder);
-      for (const person of state.people) {
-        const option = new Option(labels.get(person.id), String(person.id), false, person.id === file.personId);
+      function addPerson(parent, id) {
+        const option = new Option(labels.get(id), id);
         option.dir = 'auto';
-        select.add(option);
+        parent.append(option);
+      }
+      const candidates = new Set((file.candidates || []).filter(id => labels.has(id)));
+      if (!file.personId && candidates.size) {
+        const suggested = element('optgroup');
+        suggested.label = t('possibleGroup');
+        for (const id of candidates) addPerson(suggested, id);
+        select.append(suggested);
+        if (candidates.size < labels.size) {
+          const others = element('optgroup');
+          others.label = t('otherGroup');
+          for (const id of labels.keys()) if (!candidates.has(id)) addPerson(others, id);
+          select.append(others);
+        }
+      } else {
+        for (const id of labels.keys()) addPerson(select, id);
       }
       if (labels.has(file.personId)) select.add(new Option(t('moveReview'), ''));
-      select.addEventListener('change', () => {
-        const index = select.selectedIndex - 1;
-        if (index >= 0) state.onAssign(file.id, state.people[index]?.id ?? null);
-      });
+      select.value = file.personId || '';
+      select.addEventListener('change', () => state.onAssign(file.id, select.value || null));
       controls.append(select);
     }
     const remove = button(t('remove'), 'rc-remove', () => state.onRemove(file.id), 'remove:' + file.id);
-    remove.setAttribute('aria-label', t('removeFile', {file: file.name}));
+    remove.setAttribute('aria-label', t('removeFile', {file: displayPath(file)}));
     controls.append(remove);
     return controls;
   }
@@ -69,7 +96,7 @@
   function fileLine(file, state, labels, unresolved, opened) {
     const line = element('div', 'rc-file');
     const top = element('div', 'rc-file-line');
-    top.append(element('span', 'rc-filename', file.name));
+    top.append(element('span', 'rc-filename', displayPath(file)));
     line.append(top);
     if (unresolved) {
       line.append(assignmentControls(file, state, labels));
@@ -77,7 +104,7 @@
     }
     const details = element('details', 'rc-details');
     const summary = element('summary', 'rc-edit', t('edit'));
-    summary.setAttribute('aria-label', t('editFile', {file: file.name}));
+    summary.setAttribute('aria-label', t('editFile', {file: displayPath(file)}));
     summary.dataset.rKey = 'edit:' + file.id;
     details.dataset.rOpen = String(file.id);
     details.append(summary);
@@ -106,12 +133,7 @@
     const caret = key === 'search' ? [active.selectionStart, active.selectionEnd] : null;
     const opened = new Set(Array.from(host.querySelectorAll('details[open]'), item => item.dataset.rOpen));
 
-    const assigned = new Map(people.map(person => [person.id, []]));
-    const unresolved = [];
-    for (const file of files) {
-      if (assigned.has(file.personId)) assigned.get(file.personId).push(file);
-      else unresolved.push(file);
-    }
+    const {assigned, unresolved} = groupFiles(people, files);
     const counts = {all: people.length + unresolved.length, missing: 0, received: 0, multiple: 0, review: unresolved.length};
     for (const group of assigned.values()) {
       if (group.length) counts.received++;
@@ -139,7 +161,14 @@
     copy.prepend(icon('copy'));
     copy.disabled = !counts.missing;
     copy.title = t('copyTitle');
-    head.append(title, copy);
+    const download = button(t('exportCsv'), 'rc-copy', () => downloadCsv(people, files), 'export');
+    download.prepend(icon('download'));
+    download.disabled = !counts.all;
+    const copyTable = button(t('copyTable'), 'rc-copy', () => state.onCopyTable(), 'copyTable');
+    copyTable.disabled = !counts.all;
+    const actions = element('div', 'rc-head-actions');
+    actions.append(copy, copyTable, download);
+    head.append(title, actions);
     frame.append(head);
 
     if (!counts.all) {
@@ -204,9 +233,9 @@
       };
       for (const [index, person] of people.entries()) {
         const group = assigned.get(person.id);
-        const type = group.length > 1 ? 'multiple' : group.length ? 'received' : 'missing';
+        const type = statusFor(group.length);
         if (filter !== 'all' && filter !== type && !(filter === 'received' && group.length)) continue;
-        if (!includesQuery(labels.get(person.id)) && !group.some(file => includesQuery(file.name))) continue;
+        if (!includesQuery(labels.get(person.id)) && !group.some(file => includesQuery(displayPath(file)))) continue;
         let extra = person.identifier;
         if (labelCounts.get(personLabel(person)) > 1) {
           extra = [extra, t('rosterRow', {n: index + 1})].filter(Boolean).join(' · ');
@@ -217,7 +246,7 @@
       if (filter === 'all' || filter === 'review') {
         for (const file of unresolved) {
           const candidates = (file.candidates || []).map(id => labels.get(id)).filter(Boolean);
-          if (!includesQuery(file.name) && !candidates.some(includesQuery)) continue;
+          if (!includesQuery(displayPath(file)) && !candidates.some(includesQuery)) continue;
           const hint = candidates.length ? t('possible', {names: list(candidates)}) : '';
           addRow(t('unassigned'), hint, 'review', t('needsReview'), [file], true);
         }

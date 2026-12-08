@@ -86,6 +86,23 @@ test("spreadsheet headers accept each language's labels independently of the int
   assert.ok(!isTranslatedHeader("Ana Silva", "ID"));
 });
 
+test("language selection prioritizes the share link, saved choice, then the first supported browser preference", () => {
+  context.URL = URL;
+  context.Option = class {};
+  context.navigator = {languages: ["xx", "zh-HK", "ja-JP"]};
+  for (const [query, saved, expected] of [
+    ["?lang=fi", "de", "fi"], ["?lang=xx", "de", "de"],
+    ["", null, "zh-Hant"], ["", "xx", "zh-Hant"]
+  ]) {
+    const select = {add() {}, addEventListener() {}};
+    context.location = {href: "https://example.test/" + query};
+    context.localStorage = {getItem: () => saved};
+    context.document = {documentElement: {}, getElementById: () => select, querySelectorAll: () => []};
+    context.RollcallI18n.init(() => {});
+    assert.equal(select.value, expected);
+  }
+});
+
 test("native-script filenames keep exact names and ambiguous matches across supported scripts", () => {
   const samples = [
     ["李明", "作业_李明.pdf"],

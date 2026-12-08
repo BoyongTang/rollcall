@@ -14,9 +14,11 @@
 }
 .rc-head {
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 19px;
 }
+.rc-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .rc-title {
   margin: 0;
   font: 400 clamp(1.7rem, 3vw, 2rem)/1.1 Georgia, serif;

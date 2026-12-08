@@ -35,7 +35,7 @@ test("full names match across punctuation, capitalization, and Unicode normaliza
   ]) {
     assert.deepEqual(matchFile(filename, people), { status: "matched", candidates: [people[index].id] });
   }
-  for (const filename of ["Joanne.docx", "O'Neill.pdf", "欧阳张三.pdf", "report.Ann", "Ann/report.pdf"]) {
+  for (const filename of ["Joanne.docx", "O'Neill.pdf", "report.Ann", "Ann/report.pdf"]) {
     assert.deepEqual(matchFile(filename, people), { status: "unmatched", candidates: [] });
   }
 });
@@ -65,4 +65,71 @@ test("identifiers require boundaries and weak identifiers cannot match incidenta
   for (const filename of ["A.0109.pdf", "A-010.pdf", "notes(01).txt", "Q123.pdf", "12345.txt"]) {
     assert.deepEqual(matchFile(filename, people), { status: "unmatched", candidates: [] });
   }
+});
+
+test("Chinese, Japanese, and Korean names attached to assignment words go to review", () => {
+  const { people } = parseRoster("张三\n李明\n王芳\n김민지\n田中太郎\n高\n佐藤 さくら");
+  for (const [file, index] of [
+    ["张三作业.pdf", 0], ["欧阳张三.pdf", 0], ["李明实验报告.docx", 1],
+    ["期末报告王芳.docx", 2], ["김민지과제.pdf", 3], ["課題田中太郎.pdf", 4], ["佐藤さくらより.docx", 6]
+  ]) {
+    assert.deepEqual(matchFile(file, people), { status: "ambiguous", candidates: [people[index].id] });
+  }
+  assert.deepEqual(matchFile("高等数学.pdf", people), { status: "unmatched", candidates: [] });
+  assert.deepEqual(matchFile("欧阳张三作业_王芳.pdf", people), {status: "matched", candidates: [people[2].id]});
+});
+
+test("CJK fallback suppresses contained names by span but preserves ties and separate hits", () => {
+  const { people } = parseRoster("张三\t1001\n欧阳张三\t1002\n欧阳张三\t1003\n李明\t1004");
+  const ids = people.map(person => person.id);
+  assert.deepEqual(matchFile("欧阳张三作业.pdf", people), {status: "ambiguous", candidates: [ids[1], ids[2]]});
+  assert.deepEqual(matchFile("欧阳张三合写张三与李明.pdf", people), {status: "ambiguous", candidates: ids});
+  assert.deepEqual(matchFile("欧阳张三作业_1002.pdf", people), {status: "matched", candidates: [ids[1]]});
+});
+
+test("headers and ID-shaped cells support either order across tab, CSV and fullwidth comma", () => {
+  for (const text of [
+    "学号\t姓名\n20230101\t李明", "學號，姓名\n20230101，李明", "Student ID,Name\n20230101,李明",
+    "姓名,学号\n李明,20230101", "20230101\t李明", "20230101,李明", "李明，20230101"
+  ]) {
+    const {people, warnings} = parseRoster(text);
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(people.map(p => [p.name, p.identifier]), [["李明", "20230101"]]);
+    assert.deepEqual(matchFile("作业_李明.pdf", people), {status: "matched", candidates: [people[0].id]});
+  }
+  const inferred = parseRoster("20230101,李明\nABC,王芳\n٠٠١٢,محمد");
+  assert.deepEqual(inferred.people.map(p => [p.name, p.identifier]), [
+    ["李明", "20230101"], ["王芳", "ABC"], ["محمد", "٠٠١٢"]
+  ]);
+  const isHeader = (name, id) => name === "Nimi" && id === "Tunniste";
+  const roster = parseRoster("Tunniste,Nimi\nABC,Aino\nDEF,", {isHeader});
+  assert.deepEqual(roster.people.map(p => [p.name, p.identifier]), [["Aino", "ABC"]]);
+  assert.match(roster.warnings[0], /^Line 3/);
+});
+
+test("comma names preserve display and stable identity, and match in either order", () => {
+  const { people, warnings } = parseRoster('Brooks, Avery\n"Smith, Ann"\nGarcia，María');
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(people.map(p => [p.name, p.identifier]), [
+    ["Brooks, Avery", ""], ["Smith, Ann", ""], ["Garcia，María", ""]
+  ]);
+  for (const [file, index] of [["Avery_Brooks.pdf", 0], ["Brooks-Avery.pdf", 0], ["Ann-Smith.csv", 1], ["María_Garcia.pdf", 2]]) {
+    assert.deepEqual(matchFile(file, people), {status: "matched", candidates: [people[index].id]});
+  }
+  assert.deepEqual(matchFile("Avery.pdf", people), {status: "unmatched", candidates: []});
+  for (const [row, namedId] of [
+    ['Name,ID\n"Brooks, Avery",001', "001"], ['001,"Brooks, Avery"', "001"],
+    ["Brooks, Avery\tS01", "S01"], ['ID,Name\nABC，"Brooks, Avery"', "ABC"]
+  ]) {
+    const roster = parseRoster(row);
+    assert.deepEqual(roster.people.map(p => [p.name, p.identifier]), [["Brooks, Avery", namedId]]);
+    assert.deepEqual(roster.warnings, []);
+  }
+});
+
+test("CSV escapes quotes and embedded line breaks and preserves physical warning line numbers", () => {
+  const roster = parseRoster('Name,ID\r\n"Avery ""Ace"" Brooks",001\r\n"Anna\nMaria",002\n,003\n"unclosed,004');
+  assert.deepEqual(roster.people.map(p => [p.name, p.identifier]), [['Avery "Ace" Brooks', "001"], ["Anna\nMaria", "002"]]);
+  assert.deepEqual(roster.warnings.map(w => w.match(/^Line (\d+)/u)[1]), ["5", "6"]);
+  assert.equal(parseRoster('Name,ID\n"Ada"x,004').people.length, 0);
 });
